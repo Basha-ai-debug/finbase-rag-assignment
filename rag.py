@@ -18,6 +18,7 @@ load_dotenv(BASE_DIR / ".env")
 logger = logging.getLogger(__name__)
 GENERIC_QUERY_TERMS = {
     "a", "an", "and", "are", "as", "at", "after", "before", "be", "by",
+    "apply", "that",
     "can", "calculate", "calculated", "customer", "do", "does", "during",
     "for", "from", "get", "how", "i", "in", "interest", "is", "it", "its",
     "me", "my", "need", "of", "on", "or", "rate", "rates", "receive",

@@ -42,6 +42,27 @@ class RetrievalIntegrationTests(unittest.TestCase):
         self.assertTrue(confident)
         self.assertIn("sample_1.pdf", [result["source"] for result in results])
 
+    def test_follow_up_uses_the_previous_question_context(self):
+        result = self.pipeline.answer(
+            "Does that extra rate apply across all tenures?",
+            history=[
+                {
+                    "role": "user",
+                    "content": (
+                        "What additional rate do senior citizens receive "
+                        "on fixed deposits?"
+                    ),
+                },
+                {
+                    "role": "assistant",
+                    "content": "Senior citizens receive an additional 0.50% rate.",
+                },
+            ],
+        )
+        self.assertFalse(result["abstained"])
+        self.assertIn("0.50%", result["answer"])
+        self.assertEqual(result["sources"][0]["source"], "sample_1.pdf")
+
     def test_answer_has_citations_and_unknown_question_abstains(self):
         result = self.pipeline.answer(
             "What additional rate do senior citizens receive on fixed deposits?"
