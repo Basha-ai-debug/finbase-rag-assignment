@@ -1,0 +1,42 @@
+[
+  {
+    "question": "What additional interest rate do senior citizens receive on fixed deposits?",
+    "expected_source": "sample_1.pdf",
+    "expected_answer_terms": ["0.50%", "60 years"]
+  },
+  {
+    "question": "How long does a failed UPI debit take to be refunded?",
+    "expected_source": "sample_2.pdf",
+    "expected_answer_terms": ["T+2", "business days"]
+  },
+  {
+    "question": "How is the credit card minimum amount due calculated?",
+    "expected_source": "sample_3.pdf",
+    "expected_answer_terms": ["5%", "₹250"]
+  },
+  {
+    "question": "Is there a minimum balance requirement for the digital savings account?",
+    "expected_source": "sample_4.pdf",
+    "expected_answer_terms": ["zero-balance", "Minimum Average Balance"]
+  },
+  {
+    "question": "Can I fully foreclose a personal loan during the first six months?",
+    "expected_source": "sample_5.pdf",
+    "expected_answer_terms": ["not permitted", "6 months"]
+  },
+  {
+    "question": "How long is Minimum KYC valid before I need to complete Full Video KYC?",
+    "expected_source": "sample_6.pdf",
+    "expected_answer_terms": ["12 months", "Video KYC"]
+  },
+  {
+    "question": "What is the maximum UPI transfer limit during the first 24 hours after changing my PIN?",
+    "expected_source": "sample_2.pdf",
+    "expected_answer_terms": ["₹5,000", "cooling period"]
+  },
+  {
+    "question": "Does FinBase offer a home mortgage, and what is its interest rate?",
+    "expected_source": null,
+    "expected_answer_terms": []
+  }
+]
