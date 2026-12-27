@@ -118,6 +118,16 @@ These are small-set automated checks, not a substitute for human grading. Token 
 
 Current local extractive-mode baseline on the included eight-question set: retrieval hit@5 **1.00**, MRR **1.00**, answer fact-term coverage **1.00**, answer/evidence token overlap **1.00**, source citation accuracy@3 **1.00**, and abstention accuracy **1.00**. These scores are specific to this tiny, curated set and should not be interpreted as production-quality guarantees.
 
+## Deploy to Render
+
+The repository includes a `render.yaml` Blueprint for a free demo deployment:
+
+1. Push the project to GitHub.
+2. In Render, choose **New → Blueprint**, connect this repository, and deploy the `render.yaml` configuration.
+3. Wait for the first build and model/index initialization, then open the generated `onrender.com` URL.
+
+The first startup downloads the embedding model and builds the Chroma index. Render's free service can sleep when idle and has ephemeral storage, so a restart may rebuild the index. The ML model and dependencies may also exceed free-tier memory; if startup fails or repeatedly restarts, a larger instance may be required. This public demo has no authentication: do not enter personal, account, or other sensitive information.
+
 ## Design choices and limitations
 
 - **Embeddings:** MiniLM is a compact, local sentence-embedding model that avoids sending customer questions to an embedding API.
@@ -126,7 +136,7 @@ Current local extractive-mode baseline on the included eight-question set: retri
 - **Abstention gate:** At least 60% of the query's non-generic terms must appear in a candidate chunk, alongside either a dense cosine similarity of 0.22 or a TF-IDF score of 0.08. These are initial, corpus-specific thresholds, not calibrated production values.
 - **Fallback:** Without an API key, the app selects relevant sentences directly from the retrieved source chunks; it does not pretend to be a generative LLM.
 - **Evaluation:** This sample set is intentionally small. Retrieval thresholds and automated metrics need broader, human-reviewed calibration for real financial support.
-- **Deployment:** The app can be hosted with a Python ASGI service such as Uvicorn. A public deployment needs a hosting account, persistent storage for ChromaDB/model files, and an LLM provider key if generated answers are desired. No public URL is configured by this project.
+- **Deployment:** The Render Blueprint targets a free demo. Persistent storage improves startup after restarts; an LLM provider key is optional and is not configured by default.
 
 ## Five-minute walkthrough outline
 
