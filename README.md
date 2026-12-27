@@ -126,7 +126,7 @@ The repository includes a `render.yaml` Blueprint for a free demo deployment:
 2. In Render, choose **New → Blueprint**, connect this repository, and deploy the `render.yaml` configuration.
 3. Wait for the first build and model/index initialization, then open the generated `onrender.com` URL.
 
-The first startup downloads the embedding model and builds the Chroma index. Render's free service can sleep when idle and has ephemeral storage, so a restart may rebuild the index. The ML model and dependencies may also exceed free-tier memory; if startup fails or repeatedly restarts, a larger instance may be required. This public demo has no authentication: do not enter personal, account, or other sensitive information.
+The Blueprint installs CPU-only PyTorch for the free CPU service. The first startup downloads the embedding model and builds the Chroma index. Render's free service can sleep when idle and has ephemeral storage, so a restart may rebuild the index. The ML model may still exceed free-tier memory; if startup fails or repeatedly restarts, a larger instance may be required. This public demo has no authentication: do not enter personal, account, or other sensitive information.
 
 ## Design choices and limitations
 
