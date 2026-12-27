@@ -16,6 +16,7 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
 logger = logging.getLogger(__name__)
+FOCUSED_QUERY_RRF_WEIGHT = 3.0
 GENERIC_QUERY_TERMS = {
     "a", "an", "and", "are", "as", "at", "after", "before", "be", "by",
     "apply", "that",
@@ -222,6 +223,62 @@ class RAGPipeline:
                     "lexical_score": float(lexical_scores[index]),
                     "rrf": 1.0 / (60 + rank),
                 }
+
+        if search_query != question:
+            focused_embedding = self._normalize_embeddings(
+                next(self.embedder.query_embed(question))
+            )
+            focused_dense_results = self.collection.query(
+                query_embeddings=[focused_embedding.tolist()],
+                n_results=min(15, len(self.chunks)),
+                include=["metadatas", "documents", "distances"],
+            )
+            focused_lexical_scores = (
+                self.tfidf_matrix @ self.vectorizer.transform([question]).T
+            ).toarray().ravel()
+
+            for rank, (chunk_id, distance) in enumerate(
+                zip(
+                    focused_dense_results["ids"][0],
+                    focused_dense_results["distances"][0],
+                ),
+                start=1,
+            ):
+                index = self.chunk_indices[chunk_id]
+                candidate = candidates.setdefault(
+                    index,
+                    {
+                        "dense_similarity": 0.0,
+                        "lexical_score": 0.0,
+                        "rrf": 0.0,
+                    },
+                )
+                candidate["dense_similarity"] = max(
+                    candidate["dense_similarity"],
+                    max(0.0, 1.0 - float(distance)),
+                )
+                candidate["lexical_score"] = max(
+                    candidate["lexical_score"],
+                    float(focused_lexical_scores[index]),
+                )
+                candidate["rrf"] += FOCUSED_QUERY_RRF_WEIGHT / (60 + rank)
+
+            focused_lexical_order = np.argsort(focused_lexical_scores)[::-1][:15]
+            for rank, index in enumerate(focused_lexical_order, start=1):
+                index = int(index)
+                candidate = candidates.setdefault(
+                    index,
+                    {
+                        "dense_similarity": 0.0,
+                        "lexical_score": 0.0,
+                        "rrf": 0.0,
+                    },
+                )
+                candidate["lexical_score"] = max(
+                    candidate["lexical_score"],
+                    float(focused_lexical_scores[index]),
+                )
+                candidate["rrf"] += FOCUSED_QUERY_RRF_WEIGHT / (60 + rank)
 
         ranked = sorted(candidates.items(), key=lambda item: item[1]["rrf"], reverse=True)
         query_terms = self._content_terms(search_query)

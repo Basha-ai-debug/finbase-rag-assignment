@@ -48,19 +48,20 @@ class RetrievalIntegrationTests(unittest.TestCase):
             history=[
                 {
                     "role": "user",
-                    "content": (
-                        "What additional rate do senior citizens receive "
-                        "on fixed deposits?"
-                    ),
+                    "content": "What extra rate do senior citizens get on fixed deposits?",
                 },
                 {
                     "role": "assistant",
-                    "content": "Senior citizens receive an additional 0.50% rate.",
+                    "content": (
+                        "Under Section 1, senior citizens receive an extra "
+                        "0.50% p.a. rate."
+                    ),
                 },
             ],
         )
         self.assertFalse(result["abstained"])
         self.assertIn("0.50%", result["answer"])
+        self.assertIn("across all deposit tenures", result["answer"])
         self.assertEqual(result["sources"][0]["source"], "sample_1.pdf")
 
     def test_answer_has_citations_and_unknown_question_abstains(self):

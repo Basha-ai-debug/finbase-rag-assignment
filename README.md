@@ -7,7 +7,7 @@ A small Retrieval-Augmented Generation (RAG) application for answering questions
 - Extracts and cleans PDF text, retaining document, page, and section metadata.
 - Splits sections into chunks of at most 1,800 characters with 200 characters of overlap.
 - Embeds chunks with FastEmbed's ONNX Runtime implementation of `sentence-transformers/all-MiniLM-L6-v2` and persists vectors in ChromaDB.
-- Combines cosine-similarity retrieval with TF-IDF lexical retrieval using reciprocal-rank fusion.
+- Combines cosine-similarity and TF-IDF retrieval using reciprocal-rank fusion; follow-up wording receives extra ranking weight.
 - Shows source excerpts and page/section citations in a browser interface.
 - Uses a conservative retrieval threshold to abstain instead of answering from unrelated sources.
 - Runs without an LLM key using a local, extractive answer mode. An OpenAI-compatible chat-completions endpoint can be configured for concise generated answers.
@@ -131,7 +131,7 @@ The Blueprint uses FastEmbed with ONNX Runtime to avoid PyTorch's memory overhea
 ## Design choices and limitations
 
 - **Embeddings:** FastEmbed runs the compact MiniLM model through ONNX Runtime, avoiding PyTorch while keeping questions local.
-- **Retrieval:** Dense search handles paraphrases; TF-IDF provides a lexical signal for policy terms, amounts, and identifiers. Reciprocal-rank fusion combines both rankings.
+- **Retrieval:** Dense search handles paraphrases; TF-IDF provides a lexical signal for policy terms, amounts, and identifiers. Reciprocal-rank fusion combines both rankings. For follow-ups, the current wording receives a 3x contribution so the previous question does not drown out the new intent.
 - **Grounding:** The generator is instructed to answer only from retrieved excerpts and cite excerpt numbers. Retrieval below the configured relevance threshold is rejected before generation.
 - **Abstention gate:** At least 60% of the query's non-generic terms must appear in a candidate chunk, alongside either a dense cosine similarity of 0.22 or a TF-IDF score of 0.08. These are initial, corpus-specific thresholds, not calibrated production values.
 - **Fallback:** Without an API key, the app selects relevant sentences directly from the retrieved source chunks; it does not pretend to be a generative LLM.
