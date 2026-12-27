@@ -9,7 +9,7 @@ import chromadb
 import httpx
 import numpy as np
 from dotenv import load_dotenv
-from sentence_transformers import SentenceTransformer
+from fastembed import TextEmbedding
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -67,7 +67,7 @@ class RAGPipeline:
         if not self.chunks:
             raise RuntimeError(f"No document chunks found in {self.chunks_path}")
 
-        self.embedder = SentenceTransformer(self.embedding_model_name)
+        self.embedder = TextEmbedding(model_name=self.embedding_model_name, threads=1)
         self.vectorizer = TfidfVectorizer(
             lowercase=True,
             strip_accents="unicode",
@@ -102,6 +102,7 @@ class RAGPipeline:
             json.dumps(
                 {
                     "embedding_model": self.embedding_model_name,
+                    "embedding_backend": "fastembed-onnx",
                     "chunks": [
                         (chunk["id"], chunk["text"], chunk["source"], chunk["page"])
                         for chunk in self.chunks
@@ -125,13 +126,13 @@ class RAGPipeline:
                 name=collection_name,
                 metadata={"hnsw:space": "cosine", "corpus_hash": corpus_hash},
             )
-            embeddings = self.embedder.encode(
-                [chunk["text"] for chunk in self.chunks],
-                batch_size=64,
-                normalize_embeddings=True,
-                convert_to_numpy=True,
-                show_progress_bar=True,
+            document_embeddings = list(
+                self.embedder.embed(
+                    [chunk["text"] for chunk in self.chunks],
+                    batch_size=32,
+                )
             )
+            embeddings = self._normalize_embeddings(document_embeddings)
             collection.add(
                 ids=[chunk["id"] for chunk in self.chunks],
                 embeddings=embeddings.tolist(),
@@ -149,6 +150,12 @@ class RAGPipeline:
             logger.info("Indexed %s document chunks in ChromaDB", len(self.chunks))
 
         return collection
+
+    @staticmethod
+    def _normalize_embeddings(embeddings):
+        vectors = np.asarray(embeddings, dtype=np.float32)
+        norms = np.linalg.norm(vectors, axis=-1, keepdims=True)
+        return vectors / np.maximum(norms, 1e-12)
 
     @staticmethod
     def _search_query(question, history):
@@ -181,9 +188,9 @@ class RAGPipeline:
     def retrieve(self, question, history=None, top_k=5):
         history = history or []
         search_query = self._search_query(question, history)
-        query_embedding = self.embedder.encode(
-            [search_query], normalize_embeddings=True, convert_to_numpy=True
-        )[0]
+        query_embedding = self._normalize_embeddings(
+            next(self.embedder.query_embed(search_query))
+        )
         dense_results = self.collection.query(
             query_embeddings=[query_embedding.tolist()],
             n_results=min(15, len(self.chunks)),

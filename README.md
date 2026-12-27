@@ -6,7 +6,7 @@ A small Retrieval-Augmented Generation (RAG) application for answering questions
 
 - Extracts and cleans PDF text, retaining document, page, and section metadata.
 - Splits sections into chunks of at most 1,800 characters with 200 characters of overlap.
-- Embeds chunks with `sentence-transformers/all-MiniLM-L6-v2` and persists vectors in ChromaDB.
+- Embeds chunks with FastEmbed's ONNX Runtime implementation of `sentence-transformers/all-MiniLM-L6-v2` and persists vectors in ChromaDB.
 - Combines cosine-similarity retrieval with TF-IDF lexical retrieval using reciprocal-rank fusion.
 - Shows source excerpts and page/section citations in a browser interface.
 - Uses a conservative retrieval threshold to abstain instead of answering from unrelated sources.
@@ -27,7 +27,7 @@ Question -> MiniLM dense search + TF-IDF search -> reciprocal-rank fusion
                                                     -> answer + source/page citations
 ```
 
-The persistent Chroma collection is rebuilt automatically when the chunk corpus changes. The first run downloads the embedding model if it is not already cached.
+The persistent Chroma collection is rebuilt automatically when the chunk corpus or embedding backend changes. The first run downloads the ONNX embedding model if it is not already cached.
 
 ## Setup (Windows PowerShell)
 
@@ -53,7 +53,7 @@ On the first server start, the embedding model is loaded and the vector index is
 | `LLM_API_KEY` | blank | Optional API key. Leave blank for local extractive answers. |
 | `LLM_BASE_URL` | `https://api.openai.com/v1` | Base URL for an OpenAI-compatible chat-completions API. |
 | `LLM_MODEL` | `gpt-4o-mini` | Model name accepted by the configured endpoint. |
-| `EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Sentence-transformers embedding model. |
+| `EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | FastEmbed-compatible text embedding model. |
 | `CHUNKS_PATH` | `chunks.json` | Path to the generated chunk JSON file. |
 | `CHROMA_PATH` | `chroma_db` | Persistent local ChromaDB directory. |
 
@@ -126,11 +126,11 @@ The repository includes a `render.yaml` Blueprint for a free demo deployment:
 2. In Render, choose **New → Blueprint**, connect this repository, and deploy the `render.yaml` configuration.
 3. Wait for the first build and model/index initialization, then open the generated `onrender.com` URL.
 
-The Blueprint installs CPU-only PyTorch for the free CPU service. The first startup downloads the embedding model and builds the Chroma index. Render's free service can sleep when idle and has ephemeral storage, so a restart may rebuild the index. The ML model may still exceed free-tier memory; if startup fails or repeatedly restarts, a larger instance may be required. This public demo has no authentication: do not enter personal, account, or other sensitive information.
+The Blueprint uses FastEmbed with ONNX Runtime to avoid PyTorch's memory overhead on Render's free CPU service. The first startup downloads the embedding model and builds the Chroma index. Render's free service can sleep when idle and has ephemeral storage, so a restart may rebuild the index. This public demo has no authentication: do not enter personal, account, or other sensitive information.
 
 ## Design choices and limitations
 
-- **Embeddings:** MiniLM is a compact, local sentence-embedding model that avoids sending customer questions to an embedding API.
+- **Embeddings:** FastEmbed runs the compact MiniLM model through ONNX Runtime, avoiding PyTorch while keeping questions local.
 - **Retrieval:** Dense search handles paraphrases; TF-IDF provides a lexical signal for policy terms, amounts, and identifiers. Reciprocal-rank fusion combines both rankings.
 - **Grounding:** The generator is instructed to answer only from retrieved excerpts and cite excerpt numbers. Retrieval below the configured relevance threshold is rejected before generation.
 - **Abstention gate:** At least 60% of the query's non-generic terms must appear in a candidate chunk, alongside either a dense cosine similarity of 0.22 or a TF-IDF score of 0.08. These are initial, corpus-specific thresholds, not calibrated production values.
